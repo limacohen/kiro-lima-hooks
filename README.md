@@ -1,6 +1,6 @@
-# kiro-lima-hooks
+# kiro-lima-hooks 🍋‍🟩
 
-Kiro IDE hooks that check what the agent does and writes, built for Windows with optional WSL workspaces. Each trigger has one hook entry that runs a Python dispatcher, and the dispatcher runs every check module in that trigger's folder in one process (about 75 ms per hook instead of one process per check).
+Kiro IDE hooks that check what the agent does and writes, so the rules you care about are enforced by code instead of depending on the agent following steering. Built for Windows, with optional WSL workspaces. Each trigger has one hook entry that runs a Python dispatcher, and the dispatcher runs every check module in that trigger's folder in one process.
 
 ## Checks
 
@@ -18,9 +18,9 @@ Kiro IDE hooks that check what the agent does and writes, built for Windows with
 | PreToolUse | `30-wsl-path-rewrite` | In a `\\wsl.localhost\<distro>` workspace, rewrites Linux absolute paths (`/etc/hosts`, `/mnt/c/...`) in file tools to the Windows path they really mean, and blocks anything it can't verify. Kiro otherwise resolves them inside the workspace. |
 | PreToolUse | `40-hooks-lint` | Blocks edits that would add a second hook entry for a trigger. |
 
-The Stop checks make the agent send one more message by exiting 1 with instructions on stderr. No hook can edit a reply before it shows.
+The Stop checks make the agent send one more message by exiting 1 with instructions on stderr.
 
-The prompt dispatcher also prints `KIRO_HOOKS_RAN` on every prompt. Kiro disables hooks in untrusted workspaces without saying so, and the steering rule's trust check uses the missing marker to tell you.
+The prompt dispatcher also prints `KIRO_HOOKS_RAN` on every prompt. When the marker is missing, the steering rule's trust check tells you the workspace is untrusted, since Kiro disables hooks there without saying so.
 
 ## Install
 
@@ -52,7 +52,7 @@ Drop a `.py` file into `scripts/checks/<trigger>/`. Files run in name order, so 
 | `stop/` | `main(payload)` | `1` with a message on stderr to make the agent continue, else `0`. |
 | `pretool/` | `check(payload)` | `(updated_input, block_message)`: a block message blocks the tool call; an updated input replaces it for later checks and for Kiro. |
 
-A crashing check is skipped, except in PreToolUse when the tool call has a rooted path, which is then blocked. Kiro runs a tool with its original input when a PreToolUse hook times out, so the pretool dispatcher also blocks rooted paths after 3 seconds.
+A crashing check is skipped, except in PreToolUse when the tool call has a rooted path, which is then blocked. The pretool dispatcher also blocks a rooted path when its checks take over 3 seconds, because Kiro runs a timed-out tool call with its original input.
 
 ## Settings
 
