@@ -2,6 +2,22 @@
 
 Kiro IDE hooks that check what the agent does and writes, so the rules you care about are enforced by code instead of depending on the agent following steering. Built for Windows, with optional WSL workspaces. Each trigger has one hook entry that runs a Python dispatcher, and the dispatcher runs every check module in that trigger's folder in one process.
 
+## Features
+
+- Use Kiro IDE on Windows with a project inside WSL (`\\wsl.localhost\Ubuntu\...`): Linux paths such as `/etc/hosts`, `/home/<user>/...` or `/mnt/c/...` in file tools reach the real file instead of a new file inside the workspace.
+- Enforce steering rules with code when the agent ignores or forgets them, using Stop, UserPromptSubmit and PreToolUse hooks.
+- Get warned when the context window fills up (20%, 30%, 40%…) and start a new chat before answers degrade.
+- Make the agent check its memories on every prompt and say which ones it used.
+- Keep agent replies short: long answers must end with a TL;DR.
+- Log the agent's mistakes (LLM error tracking) to a JSONL file.
+- Make the agent list the tool mistakes the next session would repeat, with the code or config fix for each.
+- Catch links to local files that don't exist in the agent's replies.
+- Stop a shell command from running before the file edit it depends on when the agent sends parallel tool calls.
+- Stop bash from expanding `$variables` meant for `pwsh.exe -Command` when the agent runs PowerShell from WSL.
+- Find out when hooks don't run because the workspace isn't trusted.
+- Keep session descriptions out of the Sessions sidebar.
+- Add your own checks by dropping a Python file into a folder, with one hook entry per trigger.
+
 ## Checks
 
 | Trigger | Module | What it does |
