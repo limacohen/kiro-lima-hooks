@@ -1,4 +1,4 @@
-# kiro-lima-hooks 🍋‍🟩
+# 🍋‍🟩 kiro-lima-hooks
 
 Kiro IDE hooks that check what the agent does and writes, so the rules you care about are enforced by code instead of depending on the agent following steering. Built for Windows, with optional WSL workspaces. Each trigger has one hook entry that runs a Python dispatcher, and the dispatcher runs every check module in that trigger's folder in one process.
 
