@@ -8,9 +8,10 @@ verified Windows form of the same Linux path or a block. It never leaves such a
 path to Kiro, and anything it can't verify is blocked.
 
 A path is rewritten only when all of these hold:
-- every segment matches SAFE_SEGMENT (ASCII letters, digits, "_", "-", "."), is not
-  "." or "..", doesn't end in ".", and isn't a Windows device name (NUL, COM1.txt);
-  so Win32 can't normalize it to a different name;
+- every segment matches SAFE_SEGMENT (ASCII letters, digits, "_", "-", ".", and spaces
+  between them, never leading or trailing), is not "." or "..", doesn't end in ".", and
+  isn't a Windows device name (NUL, COM1.txt, "NUL .txt"); so Win32 can't normalize it
+  to a different name;
 - the rewritten form is at most MAX_TARGET characters (well under MAX_PATH);
 - its first segment exists in the Linux root and not in the workspace root;
 - the distro mount table (/proc/1/mountinfo, read through the share), walked from
@@ -33,8 +34,9 @@ from pathlib import Path
 
 UNC_WORKSPACE = re.compile(r"^[\\/]{2}(?:\?[\\/]UNC[\\/])?(wsl\.localhost|wsl\$)[\\/]([^\\/]+)", re.IGNORECASE)
 WSL_HINT = re.compile(r"^[\\/]{2}.*wsl", re.IGNORECASE | re.DOTALL)
-SAFE_SEGMENT = re.compile(r"[A-Za-z0-9_.-]+")
-RESERVED_NAME = re.compile(r"(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?", re.IGNORECASE | re.DOTALL)
+SAFE_SEGMENT = re.compile(r"[A-Za-z0-9_.-]+(?: +[A-Za-z0-9_.-]+)*")
+RESERVED_NAME = re.compile(r"(con|prn|aux|nul|com[0-9]|lpt[0-9])([ .].*)?", re.IGNORECASE | re.DOTALL)
+DRIVE_MOUNT = re.compile(r"/mnt/([A-Za-z])(/.*)?$", re.DOTALL)
 DRIVE_ROOT = re.compile(r"(?:^|;)path=([A-Za-z]):\\(?:;|$)")
 NAME_SURROGATE = 0x20000000
 APP_EXEC_LINK = 0x8000001B
@@ -168,7 +170,12 @@ def verify_target(target):
 
 def route(value, cwd, share):
     if not safe_segments(value):
-        raise Unverified("has characters or segments outside the safe set [A-Za-z0-9_.-]")
+        reason = "has characters or segments outside the safe set [A-Za-z0-9_.-] (plus spaces inside names)"
+        drive = DRIVE_MOUNT.match(value)
+        if drive:
+            letter = drive.group(1).upper()
+            reason += f"; for drive {letter}: use '{letter}:{drive.group(2) or '/'}'"
+        raise Unverified(reason)
     if not exists(Path(cwd)):
         raise Unverified("can't be checked against the workspace root, which wasn't found")
     segment = value[1:].split("/", 1)[0]

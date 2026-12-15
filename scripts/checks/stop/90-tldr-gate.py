@@ -44,7 +44,10 @@ def prose_words(content):
 def tldr_format_ok(content):
     section = COMMENT.sub("", content.rsplit(TLDR, 1)[1])
     lines = [line.strip() for line in section.splitlines()]
-    while lines and (not lines[-1] or STUMBLE_LINE.match(lines[-1])):
+    stumble = next((index for index, line in enumerate(lines) if STUMBLE_LINE.match(line)), None)
+    if stumble is not None:
+        lines = lines[:stumble]
+    while lines and not lines[-1]:
         lines.pop()
     if len(lines) < 3 or not CONCLUSION.match(lines[-1]) or lines[-2]:
         return False

@@ -14,6 +14,7 @@ Kiro IDE hooks that check what the agent does and writes, built for Windows with
 | Stop | `90-tldr-gate` | Replies over 70 words get a numbered caveman-style TL;DR with a one-line conclusion. |
 | PreToolUse | `10-session-info-scrub` | Drops session descriptions from `update_session_information` calls (optional). |
 | PreToolUse | `20-pending-edits` | Blocks a shell command sent in the same parallel batch as a file edit it may depend on. |
+| PreToolUse | `25-pwsh-quoting` | Blocks shell commands that pass `pwsh.exe`/`powershell.exe` a double-quoted `-Command` containing `$` or backticks, which bash expands before PowerShell sees them. |
 | PreToolUse | `30-wsl-path-rewrite` | In a `\\wsl.localhost\<distro>` workspace, rewrites Linux absolute paths (`/etc/hosts`, `/mnt/c/...`) in file tools to the Windows path they really mean, and blocks anything it can't verify. Kiro otherwise resolves them inside the workspace. |
 | PreToolUse | `40-hooks-lint` | Blocks edits that would add a second hook entry for a trigger. |
 
@@ -35,6 +36,12 @@ If you already have a `hooks.json`, merge the three entries into it instead of o
 
 On macOS or Linux, replace `python "%USERPROFILE%/...` in `hooks.json` with `python3 "$HOME/...`.
 
+With WSL workspaces, Kiro runs hook commands through `cmd.exe` from the `\\wsl.localhost\...` folder, and cmd.exe adds a "UNC paths are not supported" warning to every hook message the agent sees. Turn it off with:
+
+```powershell
+reg add "HKCU\Software\Microsoft\Command Processor" /v DisableUNCCheck /t REG_DWORD /d 1 /f
+```
+
 ## Adding a check
 
 Drop a `.py` file into `scripts/checks/<trigger>/`. Files run in name order, so the number prefix sets the order. Modules can `import kiro_session` for the session log (`messages.jsonl`) and `KIRO_ROOT`.
@@ -55,7 +62,7 @@ A crashing check is skipped, except in PreToolUse when the tool call has a roote
 { "standaloneHooks": ["stop notification"] }
 ```
 
-`standaloneHooks` lists hook entries that hooks-lint lets stay separate, e.g. a notification whose shell fallback must run where Python doesn't exist.
+`standaloneHooks` lists hook entries that hooks-lint lets stay separate, e.g. a notification whose shell fallback must run where Python doesn't exist. Create the file yourself: Kiro doesn't let agents write to `~/.kiro/settings/`.
 
 ## Kiro behavior these rely on
 
