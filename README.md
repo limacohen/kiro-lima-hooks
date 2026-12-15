@@ -1,0 +1,65 @@
+# kiro-lima-hooks
+
+Kiro IDE hooks that check what the agent does and writes, built for Windows with optional WSL workspaces. Each trigger has one hook entry that runs a Python dispatcher, and the dispatcher runs every check module in that trigger's folder in one process (about 75 ms per hook instead of one process per check).
+
+## Checks
+
+| Trigger | Module | What it does |
+| --- | --- | --- |
+| UserPromptSubmit | `50-context-guard` | When the session's context fill crosses 20%, 30%, 40%…, holds the prompt once and tells the agent to recommend a new chat. Prompts asking for a handoff pass. |
+| UserPromptSubmit | `90-memory-check` | Asks the agent to check its memory index every turn and name the memories it used, plus an error-tracking hint when the prompt looks like a correction. |
+| Stop | `10-error-log` | Appends the reply's hidden `<!-- KIRO_ERROR {...} -->` notes to `~/.kiro/llm-errors.jsonl`, validating the types against the steering rules. |
+| Stop | `20-stumble-gate` | If tool calls failed this turn, asks for a "Recurring problems for other agents" list: what another session would hit again, and the code or config change that fixes it. |
+| Stop | `30-link-check` | Flags Markdown links to local files (`C:/…`, `file://wsl.localhost/…`) that don't exist. |
+| Stop | `90-tldr-gate` | Replies over 70 words get a numbered caveman-style TL;DR with a one-line conclusion. |
+| PreToolUse | `10-session-info-scrub` | Drops session descriptions from `update_session_information` calls (optional). |
+| PreToolUse | `20-pending-edits` | Blocks a shell command sent in the same parallel batch as a file edit it may depend on. |
+| PreToolUse | `30-wsl-path-rewrite` | In a `\\wsl.localhost\<distro>` workspace, rewrites Linux absolute paths (`/etc/hosts`, `/mnt/c/...`) in file tools to the Windows path they really mean, and blocks anything it can't verify. Kiro otherwise resolves them inside the workspace. |
+| PreToolUse | `40-hooks-lint` | Blocks edits that would add a second hook entry for a trigger. |
+
+The Stop checks make the agent send one more message by exiting 1 with instructions on stderr. No hook can edit a reply before it shows.
+
+The prompt dispatcher also prints `KIRO_HOOKS_RAN` on every prompt. Kiro disables hooks in untrusted workspaces without saying so, and the steering rule's trust check uses the missing marker to tell you.
+
+## Install
+
+Requires Kiro IDE and Python 3.8+ on `PATH` as `python`.
+
+```powershell
+Copy-Item -Recurse -Force scripts\* $env:USERPROFILE\.kiro\scripts\
+Copy-Item hooks\hooks.json $env:USERPROFILE\.kiro\hooks\hooks.json
+Copy-Item steering\kiro-lima-hooks.md $env:USERPROFILE\.kiro\steering\
+```
+
+If you already have a `hooks.json`, merge the three entries into it instead of overwriting it. Changes to `hooks.json` apply to sessions started afterwards; changes to the scripts apply immediately.
+
+On macOS or Linux, replace `python "%USERPROFILE%/...` in `hooks.json` with `python3 "$HOME/...`.
+
+## Adding a check
+
+Drop a `.py` file into `scripts/checks/<trigger>/`. Files run in name order, so the number prefix sets the order. Modules can `import kiro_session` for the session log (`messages.jsonl`) and `KIRO_ROOT`.
+
+| Folder | Function | Return |
+| --- | --- | --- |
+| `prompt/` | `check(payload)` | `(text, stop)`: text is appended to the prompt; `stop=True` skips later checks. |
+| `stop/` | `main(payload)` | `1` with a message on stderr to make the agent continue, else `0`. |
+| `pretool/` | `check(payload)` | `(updated_input, block_message)`: a block message blocks the tool call; an updated input replaces it for later checks and for Kiro. |
+
+A crashing check is skipped, except in PreToolUse when the tool call has a rooted path, which is then blocked. Kiro runs a tool with its original input when a PreToolUse hook times out, so the pretool dispatcher also blocks rooted paths after 3 seconds.
+
+## Settings
+
+`~/.kiro/settings/kiro-lima-hooks.json` (optional):
+
+```json
+{ "standaloneHooks": ["stop notification"] }
+```
+
+`standaloneHooks` lists hook entries that hooks-lint lets stay separate, e.g. a notification whose shell fallback must run where Python doesn't exist.
+
+## Kiro behavior these rely on
+
+- Stop exit 1 keeps the agent working with stderr as the reason; PreToolUse exit 2 blocks with stderr; UserPromptSubmit stdout is appended to the prompt.
+- PreToolUse exit 0 with `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "updatedInput": {...}}}` on stdout replaces the tool input. This is undocumented.
+- Hook commands run through `cmd.exe` on Windows, so `%USERPROFILE%` expands.
+- Sessions are logged in `~/.kiro/sessions/<bucket>/<session id>/messages.jsonl`, and the agent writes `contextUsage` records there.

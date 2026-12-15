@@ -1,0 +1,33 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "prompt submit",
+      "trigger": "UserPromptSubmit",
+      "timeout": 10,
+      "action": {
+        "type": "command",
+        "command": "python \"%USERPROFILE%/.kiro/scripts/prompt-hook.py\""
+      }
+    },
+    {
+      "name": "stop checks",
+      "trigger": "Stop",
+      "timeout": 10,
+      "action": {
+        "type": "command",
+        "command": "python \"%USERPROFILE%/.kiro/scripts/stop-hook.py\""
+      }
+    },
+    {
+      "name": "pretool checks",
+      "trigger": "PreToolUse",
+      "matcher": "^(fs_write|read_file|str_replace|execute_bash|update_session_information|tool_call)$",
+      "timeout": 5,
+      "action": {
+        "type": "command",
+        "command": "python \"%USERPROFILE%/.kiro/scripts/pretool-hook.py\""
+      }
+    }
+  ]
+}
