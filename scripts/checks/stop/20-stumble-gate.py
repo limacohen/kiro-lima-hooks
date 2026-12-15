@@ -2,7 +2,8 @@
 
 Asks once per turn for a list of the failures another session would hit again, each marked
 as permanently solved (by a code or config change) or still recurring (with the proposed fix).
-User cancellations, rejections and exit 1 with empty output (grep with no match) don't count.
+User cancellations, rejections, exit 1 with empty output (grep with no match) and exit 1 from a
+command ending in diff, cmp or git diff (files differ) don't count.
 """
 
 import json
@@ -18,6 +19,7 @@ MAX_LISTED = 8
 REPORTED = re.compile("^\\s*\u26a0\ufe0f?\\s*(Recurring problems for other agents)?:", re.MULTILINE)
 CANCELLED = re.compile(r"cancelled before it was approved|rejected by the user", re.IGNORECASE)
 EXIT_CODE = re.compile(r"\n\s*Exit Code: (-?\d+)\s*$")
+COMPARE = re.compile(r"(diff|cmp|git\s+diff)\b")
 INSTRUCTION = (
     "Tool calls failed this turn:\n{failures}\n"
     f"Send one more message, with no reply header: a line with only `{MARKER}`, then a numbered list "
@@ -33,12 +35,14 @@ INSTRUCTION = (
 )
 
 
-def benign(content):
+def benign(content, command=""):
     if CANCELLED.search(content):
         return True
     match = EXIT_CODE.search(content)
     if not match or match.group(1) != "1":
         return False
+    if COMPARE.match(re.split(r"&&|\|\||;", command)[-1].strip()):
+        return True
     body = content[: match.start()].strip()
     return body in ("", "Output:")
 
@@ -57,14 +61,20 @@ def main(payload):
     path = kiro_session.messages_file(session)
     if not path:
         return 0
-    turn_id, failures, reported = "", [], False
+    turn_id, failures, reported, commands = "", [], False, {}
     for record_id, _, body in kiro_session.records(path):
         kind = body.get("type")
         if kind == "user":
-            turn_id, failures, reported = record_id, [], False
+            turn_id, failures, reported, commands = record_id, [], False, {}
+        elif kind == "tool_call":
+            args = body.get("args")
+            command = args.get("command") if isinstance(args, dict) else None
+            if isinstance(command, str):
+                commands[body.get("toolCallId")] = command
         elif kind == "tool_result" and body.get("success") is False:
             content = body.get("content") or ""
-            if not (isinstance(content, str) and benign(content)):
+            command = commands.get(body.get("toolCallId"), "")
+            if not (isinstance(content, str) and benign(content, command)):
                 failures.append(summary(body))
         elif kind == "assistant" and body.get("operationType") == "Say":
             reported = reported or bool(REPORTED.search(body.get("content") or ""))
