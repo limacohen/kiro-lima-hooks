@@ -22,6 +22,7 @@ Kiro IDE hooks that check what the agent does and writes, so the rules you care 
 
 | Trigger | Module | What it does |
 | --- | --- | --- |
+| UserPromptSubmit | `30-subagent-recovery` | When a sub-agent ended with an error in the previous turn (for example, the user cancelled the turn), appends its saved final answer or last notes from `sub-executions/<id>.jsonl`, since the agent itself only got "Sub-agent execution was cancelled". |
 | UserPromptSubmit | `50-context-guard` | When the session's context fill crosses 20%, 30%, 40%…, holds the prompt once and tells the agent to recommend a new chat. Prompts asking for a handoff pass. |
 | UserPromptSubmit | `90-memory-check` | Asks the agent to check its memory index every turn and name the memories it used, plus an error-tracking hint when the prompt looks like a correction. |
 | Stop | `10-error-log` | Appends the reply's hidden `<!-- KIRO_ERROR {...} -->` notes to `~/.kiro/llm-errors.jsonl`, validating the types against the steering rules. |
