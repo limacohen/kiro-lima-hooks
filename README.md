@@ -30,6 +30,7 @@ Kiro IDE hooks that check what the agent does and writes, so the rules you care 
 | Stop | `30-link-check` | Flags Markdown links to local files (`C:/…`, `file://wsl.localhost/…`) that don't exist. |
 | Stop | `90-tldr-gate` | Replies over 70 words get a numbered caveman-style TL;DR with a one-line conclusion. |
 | PreToolUse | `10-session-info-scrub` | Drops session descriptions from `update_session_information` calls (optional). |
+| PreToolUse | `15-subagent-memory-writes` | Blocks sub-agent tasks that ask for memory add, update or delete, since a sub-agent's memory tool is read-only. |
 | PreToolUse | `20-pending-edits` | Blocks a shell command sent in the same parallel batch as a file edit it may depend on. |
 | PreToolUse | `25-pwsh-quoting` | Blocks shell commands that pass `pwsh.exe`/`powershell.exe` a double-quoted `-Command` containing `$` or backticks, which bash expands before PowerShell sees them. |
 | PreToolUse | `30-wsl-path-rewrite` | In a `\\wsl.localhost\<distro>` workspace, rewrites Linux absolute paths (`/etc/hosts`, `/mnt/c/...`) in file tools to the Windows path they really mean, and blocks anything it can't verify. Kiro otherwise resolves them inside the workspace. |
