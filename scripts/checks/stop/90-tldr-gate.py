@@ -1,5 +1,6 @@
 """Stop check: a reply over WORD_LIMIT words (code, comments and header lines excluded) needs a
 caveman-style TL;DR follow-up, and any TL;DR must be a numbered list plus a Conclusion line.
+A reply with another TL;DR (e.g. a bold `TL;DR` list at the top) gets told to keep only the end one.
 """
 
 import os
@@ -24,6 +25,11 @@ INSTRUCTION = (
 )
 
 
+STRAY_TLDR = re.compile(r"^\s*(?:#{1,6}\s*)?(?:\*\*|__)?\s*TL;?DR\b", re.IGNORECASE | re.MULTILINE)
+STRAY_NOTE = (
+    f" Your reply also has another TL;DR. A reply gets exactly one TL;DR, this `{TLDR}` block at the end: "
+    "never write a TL;DR anywhere else (no top summary, no bold `TL;DR` heading or list) in this or later replies."
+)
 ITEM = re.compile(r"^\d+\.\s+\S")
 CONCLUSION = re.compile(r"^\*\*Conclusion:\*\*\s+\S")
 STUMBLE_LINE = re.compile(r"^(⚠️|⚠|✔️|✔|❗)")
@@ -39,6 +45,8 @@ def prose_words(content):
     text = COMMENT.sub(" ", CODE_BLOCK.sub(" ", content))
     lines = [line for line in text.splitlines() if not HEADER_LINE.match(line)]
     return len(re.findall(r"\S+", "\n".join(lines)))
+def has_stray_tldr(content):
+    return bool(STRAY_TLDR.search(COMMENT.sub(" ", CODE_BLOCK.sub(" ", content))))
 
 
 def tldr_format_ok(content):
@@ -71,5 +79,5 @@ def main(payload):
         return 1
     if prose_words(content) <= WORD_LIMIT:
         return 0
-    print(INSTRUCTION, file=sys.stderr)
+    print(INSTRUCTION + (STRAY_NOTE if has_stray_tldr(content) else ""), file=sys.stderr)
     return 1

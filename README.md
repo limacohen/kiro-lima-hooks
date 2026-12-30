@@ -29,7 +29,7 @@ Kiro IDE hooks that check what the agent does and writes, so the rules you care 
 | Stop | `20-stumble-gate` | If tool calls failed this turn, asks for a "Recurring problems for other agents" list: what another session would hit again, and the code or config change that fixes it. |
 | Stop | `30-link-check` | Flags Markdown links to local files (`C:/…`, `file://wsl.localhost/…`) that don't exist. |
 | Stop | `35-quote-breaks` | Flags `>` quotes whose single line breaks Markdown joins (e.g. a signature), and asks for the draft again in a fenced code block. |
-| Stop | `90-tldr-gate` | Replies over 70 words get a numbered caveman-style TL;DR with a one-line conclusion. |
+| Stop | `90-tldr-gate` | Replies over 70 words get a numbered caveman-style TL;DR with a one-line conclusion; a second TL;DR elsewhere in the reply is flagged so later replies keep only the end one. |
 | PreToolUse | `10-session-info-scrub` | Drops session descriptions from `update_session_information` calls (optional). |
 | PreToolUse | `15-subagent-memory-writes` | Blocks sub-agent tasks that ask for memory add, update or delete, since a sub-agent's memory tool is read-only. |
 | PreToolUse | `20-pending-edits` | Blocks a shell command sent in the same parallel batch as a file edit it may depend on. |
