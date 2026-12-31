@@ -26,7 +26,7 @@ Kiro IDE hooks that check what the agent does and writes, so the rules you care 
 | UserPromptSubmit | `50-context-guard` | When the session's context fill crosses 20%, 30%, 40%…, holds the prompt once and tells the agent to recommend a new chat. Prompts asking for a handoff pass. |
 | UserPromptSubmit | `90-memory-check` | Asks the agent to check its memory index every turn and name the memories it used, plus an error-tracking hint when the prompt looks like a correction. |
 | Stop | `10-error-log` | Appends the reply's hidden `<!-- KIRO_ERROR {...} -->` notes to `~/.kiro/llm-errors.jsonl`, validating the types against the steering rules. |
-| Stop | `20-stumble-gate` | If tool calls failed or an error was logged this turn, asks after the reply for a "Recurring problems for other agents" list: what any project or session would hit again, and the code or config change that fixes it. |
+| Stop | `20-stumble-gate` | If tool calls failed this turn, asks after the reply for a "Recurring problems for other agents" list: what any project or session would hit again, and the code or config change that fixes it. |
 | Stop | `30-link-check` | Flags Markdown links to local files (`C:/…`, `file://wsl.localhost/…`) that don't exist. |
 | Stop | `35-quote-breaks` | Flags `>` quotes whose single line breaks Markdown joins (e.g. a signature), and asks for the draft again in a fenced code block. |
 | Stop | `90-tldr-gate` | Replies over 70 words get a request for a follow-up message with a numbered caveman-style TL;DR and a one-line conclusion, at most once per turn, and never when the reply already has a TL;DR. |
