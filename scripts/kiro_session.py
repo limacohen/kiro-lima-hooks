@@ -78,7 +78,7 @@ def says(path):
     found, models, turn = [], {}, 0
     for record_id, timestamp, body in records(path):
         kind = body.get("type")
-        if kind == "user":
+        if starts_turn(body):
             turn += 1
         elif kind == "assistant" and body.get("operationType") == "Reasoning":
             models[body.get("executionId")] = model_name(body.get("reasoningModelId"))

@@ -3,10 +3,10 @@
 Asks once per turn, after the reply, for a list of the causes that can happen again in any project
 or session, each marked as permanently solved (by a code or config change) or still recurring (with
 the proposed fix).
-User cancellations, rejections, exit 1 with empty output (grep with no match), exit 1 from a
-command ending in diff, cmp or git diff (files differ), and exit 1 from a final grep or rg after
-`;`, a newline or a pipe (no match) don't count. A grep joined to another command with `&&`
-still counts, since the exit code may be the other command's.
+User cancellations, rejections, exit 1 with empty output, and exit 1 from a command that is only
+one diff, cmp, grep, rg, git diff or git grep (optionally after `cd dir &&`) don't count. Any
+other chained command with exit 1 counts: which part failed can't be told from the exit code, and
+a stray question costs one line.
 """
 
 import json
@@ -22,9 +22,8 @@ MAX_LISTED = 8
 REPORTED = re.compile("^\\s*\u26a0\ufe0f?\\s*(Recurring problems for other agents)?:", re.MULTILINE)
 CANCELLED = re.compile(r"cancelled before it was approved|rejected by the user", re.IGNORECASE)
 EXIT_CODE = re.compile(r"\n\s*Exit Code: (-?\d+)\s*$")
-COMPARE = re.compile(r"(diff|cmp|git\s+diff)\b")
-SEARCH = re.compile(r"(grep|rg|git\s+grep)\b")
-QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'")
+SINGLE_SEARCH = re.compile(r"(cd\s+[^\s;&|]+\s*&&\s*)*(diff|cmp|grep|rg|git(\s+-C\s+\S+)?\s+(diff|grep))(\s[^;&|\n\\]*)?")
+SHELL_ERROR = re.compile(r"^(zsh|bash):", re.MULTILINE)
 INSTRUCTION = (
     "Tool calls failed this turn:\n{failures}\n"
     f"Send one more message, with no reply header: a line with only `{MARKER}`, then a numbered list, "
@@ -46,11 +45,7 @@ def benign(content, command=""):
     match = EXIT_CODE.search(content)
     if not match or match.group(1) != "1":
         return False
-    unquoted = QUOTED.sub("q", command)
-    if COMPARE.match(re.split(r"&&|\|\|?|;|\n", unquoted)[-1].strip()):
-        return True
-    tail = re.split(r"\|\|?|;|\n", unquoted)[-1]
-    if "&&" not in tail and SEARCH.match(tail.strip()):
+    if SINGLE_SEARCH.fullmatch(command.strip()) and not SHELL_ERROR.search(content):
         return True
     body = content[: match.start()].strip()
     return body in ("", "Output:")

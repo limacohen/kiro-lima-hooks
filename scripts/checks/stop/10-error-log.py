@@ -1,6 +1,7 @@
 """Stop check: logs the hidden <!-- KIRO_ERROR {json} --> notes of the reply to llm-errors.jsonl.
 
-Valid types come from the `- Types:` line of a steering file. A note with invalid JSON or an
+Kiro doesn't run Stop hooks after a hook-forced follow-up message, so notes in one are logged
+at the end of the next turn. Valid types come from the `- Types:` line of a steering file. A note with invalid JSON or an
 unknown type logs nothing and asks the agent to resend every note of that reply fixed.
 """
 
