@@ -5,8 +5,8 @@ or session, each marked as permanently solved (by a code or config change) or st
 the proposed fix).
 User cancellations, rejections, exit 1 with empty output (grep with no match), exit 1 from a
 command ending in diff, cmp or git diff (files differ), and exit 1 from a final grep or rg after
-`;`, a newline or a pipe (no match) don't count. After `&&` the exit code may be an earlier
-command's, so that one still counts.
+`;`, a newline or a pipe (no match) don't count. A grep joined to another command with `&&`
+still counts, since the exit code may be the other command's.
 """
 
 import json
@@ -46,9 +46,11 @@ def benign(content, command=""):
     match = EXIT_CODE.search(content)
     if not match or match.group(1) != "1":
         return False
-    if COMPARE.match(re.split(r"&&|\|\||;", command)[-1].strip()):
+    unquoted = QUOTED.sub("q", command)
+    if COMPARE.match(re.split(r"&&|\|\|?|;|\n", unquoted)[-1].strip()):
         return True
-    if SEARCH.match(re.split(r";|\||\n", QUOTED.sub("q", command).strip())[-1].strip()):
+    tail = re.split(r"\|\|?|;|\n", unquoted)[-1]
+    if "&&" not in tail and SEARCH.match(tail.strip()):
         return True
     body = content[: match.start()].strip()
     return body in ("", "Output:")
