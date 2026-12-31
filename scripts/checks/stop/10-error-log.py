@@ -32,26 +32,31 @@ def note_texts(content):
     return raws, starts
 
 
+def models_for(history, say):
+    """(model of the reply holding say, model of the reply before it)."""
+    reply = [other["model"] for other in history if other["execution"] == say["execution"] and other["model"]]
+    current = say["model"] or (reply[-1] if reply else None)
+    before = history[: history.index(say)]
+    earlier = [other["model"] for other in before if other["execution"] != say["execution"] and other["model"]]
+    return current, (earlier[-1] if earlier else current)
+
+
 def main(payload):
     session = payload.get("session_id") or os.environ.get("KIRO_SESSION_ID") or ""
     path = kiro_session.messages_file(session)
     if not path:
         return 0
     history = kiro_session.says(path)
-    reply = kiro_session.unchecked_says(history, STATE_DIR / f"{session}.txt")
+    reply = kiro_session.unchecked_says(history, STATE_DIR / f"{session}.txt", earlier_turns=True)
     if not reply:
         return 0
     raws, starts = [], 0
     for say in reply:
         found, count = note_texts(say["content"])
-        raws += found
+        raws += [(raw, say) for raw in found]
         starts += count
     if not starts:
         return 0
-    timestamp, current_model, execution = reply[-1]["timestamp"], reply[-1]["model"], reply[-1]["execution"]
-    current_model = current_model or next((say["model"] for say in reversed(reply) if say["model"]), None)
-    earlier = [say["model"] for say in history if say["execution"] != execution and say["model"]]
-    previous_model = (earlier[-1] if earlier else None) or current_model
     types_line = None
     for rules_file in sorted((KIRO_ROOT / "steering").glob("*.md")):
         types_line = re.search(r"^- Types:(.*)$", rules_file.read_text(encoding="utf-8"), re.M)
@@ -63,7 +68,7 @@ def main(payload):
     valid_types = set(re.findall(r"`([a-z-]+)`", types_line.group(1)))
     problems = [] if len(raws) == starts else ["a KIRO_ERROR note is not a JSON object"]
     notes = []
-    for raw in raws:
+    for raw, say in raws:
         try:
             note = json.loads(raw)
         except json.JSONDecodeError as error:
@@ -74,13 +79,15 @@ def main(payload):
             problems.append("'types' is not a list")
             continue
         problems += [f"unknown type '{name}'" for name in types if name not in valid_types]
-        notes.append(note)
+        notes.append((note, say))
     if problems:
         print(f"error-log: nothing logged: {'; '.join(problems)}. Send a follow-up with every KIRO_ERROR note from that reply fixed, using the types from the steering rules.", file=sys.stderr)
         return 1
-    lines = [
-        json.dumps({
-            "datetime": note.get("datetime") or timestamp,
+    lines = []
+    for note, say in notes:
+        current_model, previous_model = models_for(history, say)
+        lines.append(json.dumps({
+            "datetime": note.get("datetime") or say["timestamp"],
             "model": note.get("model") or previous_model,
             "effort": note.get("effort"),
             "severity": note.get("severity"),
@@ -88,9 +95,7 @@ def main(payload):
             "summary": " ".join(str(note.get("summary") or "").split()),
             "fixed_by": note["fixed_by"] if "fixed_by" in note else current_model,
             "session": note.get("session") or session,
-        }, ensure_ascii=False) + "\n"
-        for note in notes
-    ]
+        }, ensure_ascii=False) + "\n")
     with open(LOG_PATH, "a", encoding="utf-8", newline="\n") as log:
         log.writelines(lines)
     return 0

@@ -95,12 +95,18 @@ def says(path):
     return found
 
 
-def unchecked_says(history, state_file):
-    """Say records of the last turn after the one stored in state_file; stores the newest id."""
+def unchecked_says(history, state_file, earlier_turns=False):
+    """Say records of the last turn after the one stored in state_file; stores the newest id.
+
+    With earlier_turns, also returns unchecked records of earlier turns. Kiro doesn't run Stop
+    hooks again after a hook-forced follow-up, so that message is first seen on the next turn.
+    """
     if not history:
         return []
     current = [say for say in history if say["turn"] == history[-1]["turn"]]
     seen = state_file.read_text(encoding="utf-8").strip() if state_file.exists() else ""
+    if earlier_turns and any(say["id"] == seen for say in history):
+        current = history
     ids = [say["id"] for say in current]
     if seen in ids:
         current = current[ids.index(seen) + 1:]
