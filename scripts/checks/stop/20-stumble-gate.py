@@ -65,7 +65,7 @@ def main(payload):
     turn_id, failures, reported, commands = "", [], False, {}
     for record_id, _, body in kiro_session.records(path):
         kind = body.get("type")
-        if kind == "user":
+        if kiro_session.starts_turn(body):
             turn_id, failures, reported, commands = record_id, [], False, {}
         elif kind == "tool_call":
             args = body.get("args")

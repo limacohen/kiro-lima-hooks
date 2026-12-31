@@ -12,7 +12,6 @@ import kiro_session
 STATE_DIR = kiro_session.KIRO_ROOT / "cache" / "tldr-gate"
 WORD_LIMIT = 70
 TLDR = "🥜 TL;DR:"
-MID_TURN_REASONS = {"steering-injection", "max-tokens-recovery", "fallback-continuation"}
 CODE_BLOCK = re.compile(r"```.*?(```|$)", re.DOTALL)
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 HEADER_LINE = re.compile(r"^\s*(🐣|🐥|📝|📇|🚩)")
@@ -28,19 +27,11 @@ INSTRUCTION = (
 )
 
 
-def starts_turn(body):
-    """A prompt that starts a new reply, not a record Kiro injects into a running one."""
-    if body.get("type") != "user" or body.get("source") == "steer":
-        return False
-    reason = ((body.get("_meta") or {}).get("kiro") or {}).get("syntheticUserMessageReason")
-    return reason not in MID_TURN_REASONS
-
-
 def current_turn(path):
     """(record id of the turn's prompt, everything the agent said in it)."""
     turn, said = "", []
     for record_id, _, body in kiro_session.records(path):
-        if starts_turn(body):
+        if kiro_session.starts_turn(body):
             turn, said = record_id, []
         elif body.get("type") == "assistant" and body.get("operationType") == "Say":
             said.append(body.get("content") or "")

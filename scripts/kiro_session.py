@@ -18,6 +18,7 @@ from pathlib import Path
 
 KIRO_ROOT = Path(os.environ.get("KIRO_ROOT") or Path.home() / ".kiro")
 CHECKS_DIR = Path(__file__).resolve().parent / "checks"
+MID_TURN_REASONS = {"steering-injection", "max-tokens-recovery", "fallback-continuation"}
 
 
 def check_files(trigger):
@@ -61,6 +62,14 @@ def records(path):
                 continue
             parsed.append((record.get("id") or "", record.get("timestamp"), record.get("payload") or {}))
     return parsed
+
+
+def starts_turn(body):
+    """A prompt that starts a new reply, not a record Kiro injects into a running one."""
+    if body.get("type") != "user" or body.get("source") == "steer":
+        return False
+    reason = ((body.get("_meta") or {}).get("kiro") or {}).get("syntheticUserMessageReason")
+    return reason not in MID_TURN_REASONS
 
 
 @functools.lru_cache(maxsize=1)
