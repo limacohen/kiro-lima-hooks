@@ -29,7 +29,7 @@ Kiro IDE hooks that check what the agent does and writes, so the rules you care 
 | Stop | `20-stumble-gate` | If tool calls failed this turn, asks for a "Recurring problems for other agents" list: what another session would hit again, and the code or config change that fixes it. |
 | Stop | `30-link-check` | Flags Markdown links to local files (`C:/…`, `file://wsl.localhost/…`) that don't exist. |
 | Stop | `35-quote-breaks` | Flags `>` quotes whose single line breaks Markdown joins (e.g. a signature), and asks for the draft again in a fenced code block. |
-| Stop | `90-tldr-gate` | Replies over 70 words get a request for a follow-up message with a numbered caveman-style TL;DR and a one-line conclusion, at most once per turn. A TL;DR the agent writes without being asked (a `🥜` block or a bold `TL;DR` in the reply) is logged to `llm-errors.jsonl` and answered with a one-line 🚩 notice, never a second TL;DR. A requested block with the wrong format is logged, not re-requested, so the user sees at most one TL;DR per turn. |
+| Stop | `90-tldr-gate` | Replies over 70 words get a request for a follow-up message with a numbered caveman-style TL;DR and a one-line conclusion, at most once per turn, and never when the reply already has a TL;DR. |
 | PreToolUse | `10-session-info-scrub` | Drops session descriptions from `update_session_information` calls (optional). |
 | PreToolUse | `15-subagent-memory-writes` | Blocks sub-agent tasks that ask for memory add, update or delete, since a sub-agent's memory tool is read-only. |
 | PreToolUse | `20-pending-edits` | Blocks a shell command sent in the same parallel batch as a file edit it may depend on. |

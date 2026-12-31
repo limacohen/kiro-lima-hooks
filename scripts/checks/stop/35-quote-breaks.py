@@ -19,7 +19,7 @@ HARD_BREAK = re.compile(r"(?:  |\\|<br\s*/?>)$")
 INSTRUCTION = (
     "Your reply has a `>` quote with single line breaks that Markdown joins into one line:\n{pairs}\n"
     "Send one more message, with no reply header, that repeats each affected draft in a fenced code block "
-    "(it keeps every line break and has a copy button). Put it before any `🥜 TL;DR:`."
+    "(it keeps every line break and has a copy button)."
 )
 
 

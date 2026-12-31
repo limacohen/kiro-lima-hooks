@@ -19,7 +19,7 @@ GONE = re.compile(r"\b(?:deleted|removed|gone|no longer exists?|already deleted)
 INSTRUCTION = (
     "Your reply links local files that don't exist:\n{missing}\n"
     "Check each one now (deleted, moved, or a wrong path), then send one more message, with no reply header, "
-    "that corrects the reply. Put it before any `🥜 TL;DR:`."
+    "that corrects the reply."
 )
 
 

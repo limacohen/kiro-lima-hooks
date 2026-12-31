@@ -31,8 +31,7 @@ INSTRUCTION = (
     "Only tool-usage mistakes you worked around on the spot that the next session would hit again; "
     "leave out one-offs (typos, transient failures) and any bug or problem the conversation is "
     "already about; if nothing "
-    f"qualifies, send only `{MARKER} none recurring`. Group failures with the same cause. "
-    "Put this before the TL;DR block if one is also requested; never add a TL;DR otherwise."
+    f"qualifies, send only `{MARKER} none recurring`. Group failures with the same cause."
 )
 
 
