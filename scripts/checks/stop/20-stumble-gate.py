@@ -3,8 +3,10 @@
 Asks once per turn, after the reply, for a list of the causes that can happen again in any project
 or session, each marked as permanently solved (by a code or config change) or still recurring (with
 the proposed fix).
-User cancellations, rejections, exit 1 with empty output (grep with no match) and exit 1 from a
-command ending in diff, cmp or git diff (files differ) don't count.
+User cancellations, rejections, exit 1 with empty output (grep with no match), exit 1 from a
+command ending in diff, cmp or git diff (files differ), and exit 1 from a final grep or rg after
+`;`, a newline or a pipe (no match) don't count. After `&&` the exit code may be an earlier
+command's, so that one still counts.
 """
 
 import json
@@ -21,6 +23,8 @@ REPORTED = re.compile("^\\s*\u26a0\ufe0f?\\s*(Recurring problems for other agent
 CANCELLED = re.compile(r"cancelled before it was approved|rejected by the user", re.IGNORECASE)
 EXIT_CODE = re.compile(r"\n\s*Exit Code: (-?\d+)\s*$")
 COMPARE = re.compile(r"(diff|cmp|git\s+diff)\b")
+SEARCH = re.compile(r"(grep|rg|git\s+grep)\b")
+QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'")
 INSTRUCTION = (
     "Tool calls failed this turn:\n{failures}\n"
     f"Send one more message, with no reply header: a line with only `{MARKER}`, then a numbered list, "
@@ -43,6 +47,8 @@ def benign(content, command=""):
     if not match or match.group(1) != "1":
         return False
     if COMPARE.match(re.split(r"&&|\|\||;", command)[-1].strip()):
+        return True
+    if SEARCH.match(re.split(r";|\||\n", QUOTED.sub("q", command).strip())[-1].strip()):
         return True
     body = content[: match.start()].strip()
     return body in ("", "Output:")
