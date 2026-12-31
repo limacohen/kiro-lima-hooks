@@ -24,14 +24,15 @@ INSTRUCTION = (
     "Tool calls failed this turn:\n{failures}\n"
     f"Send one more message, with no reply header: a line with only `{MARKER}`, then a numbered list "
     "of only the causes another session could hit again, one plain line each: "
-    "`✔️ Permanently solved: <what went wrong> → <what you changed, in which file or memory>` when already fixed "
-    "(AGENTS.md rule, memory, permissions.yaml, script, wrapper or config), or "
-    "`❗ Still recurring: <what went wrong> → proposed: <exact change>` when it needs the user's approval. "
+    "`✔️ Permanently solved: <what went wrong> → <what you changed, in which file>` when already fixed "
+    "by code or config that makes it impossible (permissions.yaml, hook, script, wrapper, shell profile), or "
+    "`❗ Still recurring: <what went wrong> → proposed: <exact code or config change>` when it needs the user's approval. "
+    "A memory, AGENTS.md or steering rule is never a fix; don't name one on either line. "
     "Only tool-usage mistakes you worked around on the spot that the next session would hit again; "
     "leave out one-offs (typos, transient failures) and any bug or problem the conversation is "
     "already about; if nothing "
     f"qualifies, send only `{MARKER} none recurring`. Group failures with the same cause. "
-    "Put this before any `🥜 TL;DR:`."
+    "Put this before the TL;DR block if one is also requested; never add a TL;DR otherwise."
 )
 
 
